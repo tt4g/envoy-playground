@@ -1,0 +1,36 @@
+x-envoy-playground-common-ulimits: &envoy-playground-common-ulimits
+  nproc: 65535
+  nofile:
+    soft: 65535
+    hard: 65535
+  memlock:
+    soft: -1
+    hard: -1
+
+x-envoy-playground-common-logging: &envoy-playground-common-logging
+  driver: "json-file"
+  options:
+    max-size: "1m"
+    max-file: 3
+
+services:
+  envoy-playground-envoy:
+    build:
+      context: "./.container/envoy/image"
+    command:
+      - "--config-path"
+      - "/envoy-demo.yaml"
+      - "--log-level"
+      - "debug"
+    ports:
+      - "9902:9902"
+      - "10000:10000"
+    volumes:
+      - type: "bind"
+        source: ".container/envoy/data/envoy-demo.yaml"
+        target: "/envoy-demo.yaml"
+        read_only: true
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging

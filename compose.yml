@@ -14,22 +14,66 @@ x-envoy-playground-common-logging: &envoy-playground-common-logging
     max-file: 3
 
 services:
-  envoy-playground-envoy:
+  envoy-playground-envoy-edge:
     build:
       context: "./.container/envoy/image"
     command:
       - "--config-path"
-      - "/envoy-demo.yaml"
+      - "/envoy-edge.yml"
       - "--log-level"
       - "debug"
     ports:
-      - "9902:9902"
-      - "10000:10000"
+      - "8080:8080"
+      - "8902:8902"
     volumes:
       - type: "bind"
-        source: ".container/envoy/data/envoy-demo.yaml"
-        target: "/envoy-demo.yaml"
+        source: ".container/envoy/data/envoy-edge.yml"
+        target: "/envoy-edge.yml"
         read_only: true
+    profiles:
+      - edge
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-edge-upstream-1:
+    image: "nginx:1.30.5-alpine3.24-slim"
+    volumes:
+      - type: "bind"
+        source: ".container/edge-upstream/data/nginx/nginx.conf"
+        target: "/etc/nginx/nginx.conf"
+        read_only: true
+      - type: "bind"
+        source: ".container/edge-upstream/data/nginx/default.conf"
+        target: "/etc/nginx/conf.d/default.conf"
+        read_only: true
+      - type: "bind"
+        source: ".container/edge-upstream/data/html/edge-upstream-1.html"
+        target: "/usr/share/nginx/html/index.html"
+        read_only: true
+    profiles:
+      - edge
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-edge-upstream-2:
+    image: "nginx:1.30.5-alpine3.24-slim"
+    volumes:
+      - type: "bind"
+        source: ".container/edge-upstream/data/nginx/nginx.conf"
+        target: "/etc/nginx/nginx.conf"
+        read_only: true
+      - type: "bind"
+        source: ".container/edge-upstream/data/nginx/default.conf"
+        target: "/etc/nginx/conf.d/default.conf"
+        read_only: true
+      - type: "bind"
+        source: ".container/edge-upstream/data/html/edge-upstream-2.html"
+        target: "/usr/share/nginx/html/index.html"
+        read_only: true
+    profiles:
+      - edge
     ulimits:
       <<: *envoy-playground-common-ulimits
     logging:

@@ -1,0 +1,22 @@
+resources:
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: edge_upstream
+    connect_timeout: 3s
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: ROUND_ROBIN
+    load_assignment:
+      cluster_name: edge_upstream
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address:
+                  socket_address:
+                    address: envoy-playground-envoy-edge-upstream-1
+                    port_value: 80
+            - endpoint:
+                address:
+                  socket_address:
+                    address: envoy-playground-envoy-edge-upstream-2
+                    port_value: 80
+          load_balancing_weight: 1

@@ -15,8 +15,7 @@ x-envoy-playground-common-logging: &envoy-playground-common-logging
 
 services:
   envoy-playground-envoy-edge:
-    build:
-      context: "./.container/envoy/image"
+    image: "envoyproxy/envoy:distroless-v1.39.1"
     command:
       - "--config-path"
       - "/envoy-edge/envoy-edge.yml"

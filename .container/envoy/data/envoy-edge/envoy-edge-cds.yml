@@ -9,14 +9,14 @@ resources:
       cluster_name: edge_upstream
       endpoints:
         - lb_endpoints:
-            - endpoint:
-                address:
-                  socket_address:
-                    address: envoy-playground-envoy-edge-upstream-1
-                    port_value: 80
-            - endpoint:
-                address:
-                  socket_address:
-                    address: envoy-playground-envoy-edge-upstream-2
-                    port_value: 80
+          - endpoint:
+              address:
+                socket_address:
+                  address: envoy-playground-envoy-edge-upstream-1
+                  port_value: 80
+          - endpoint:
+              address:
+                socket_address:
+                  address: envoy-playground-envoy-edge-upstream-2
+                  port_value: 80
           load_balancing_weight: 1

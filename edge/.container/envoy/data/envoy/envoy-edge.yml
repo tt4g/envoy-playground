@@ -4,9 +4,9 @@ node:
 
 dynamic_resources:
   cds_config:
-    path: /envoy-edge/envoy-edge-cds.yml
+    path: /envoy/envoy-edge-cds.yml
   lds_config:
-    path: /envoy-edge/envoy-edge-lds.yml
+    path: /envoy/envoy-edge-lds.yml
 
 # Allow access to Admin UI from outside this container.
 admin:

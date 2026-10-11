@@ -2,4 +2,5 @@
 
 See working directories:
 
-- [edge](./edge/)
+* [edge](./edge/)
+* [authz](./authz/)

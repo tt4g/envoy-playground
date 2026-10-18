@@ -1,0 +1,65 @@
+x-envoy-playground-common-ulimits: &envoy-playground-common-ulimits
+  nproc: 65535
+  nofile:
+    soft: 65535
+    hard: 65535
+  memlock:
+    soft: -1
+    hard: -1
+
+x-envoy-playground-common-logging: &envoy-playground-common-logging
+  driver: "json-file"
+  options:
+    max-size: "1m"
+    max-file: 3
+
+services:
+  envoy-playground-envoy-cache:
+    image: "envoyproxy/envoy:distroless-v1.39.3"
+    command:
+      - "--config-path"
+      - "/envoy/envoy-cache.yml"
+      - "--log-level"
+      - "debug"
+    ports:
+      - "8080:8080"
+      - "8902:8902"
+    volumes:
+      - type: "bind"
+        source: ".container/envoy/data/envoy"
+        target: "/envoy"
+        read_only: true
+    depends_on:
+      envoy-playground-envoy-cache-service:
+        condition: service_healthy
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging
+
+  envoy-playground-envoy-cache-service:
+    build:
+      context: ".container/cache-service/image"
+    command:
+      - "python3"
+      - "/app/service.py"
+    healthcheck:
+      test:
+        - "CMD"
+        - "nc"
+        - "-zv"
+        - "localhost"
+        - "8081"
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 3s
+    volumes:
+      - type: "bind"
+        source: ".container/cache-service/data/service.py"
+        target: "/app/service.py"
+        read_only: true
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging

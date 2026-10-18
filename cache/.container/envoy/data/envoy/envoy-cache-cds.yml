@@ -1,0 +1,18 @@
+resources:
+
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: ext_cache-upstream
+    connect_timeout: 3s
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: ROUND_ROBIN
+    load_assignment:
+      cluster_name: ext_cache-upstream
+      endpoints:
+        - lb_endpoints:
+          - endpoint:
+              address:
+                socket_address:
+                  address: envoy-playground-envoy-cache-service
+                  port_value: 8081
+          load_balancing_weight: 1

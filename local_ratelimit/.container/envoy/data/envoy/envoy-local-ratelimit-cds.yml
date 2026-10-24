@@ -1,0 +1,32 @@
+resources:
+
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: local-ratelimit-stat
+    connect_timeout: 1s
+    type: STATIC
+    load_assignment:
+      cluster_name: local-ratelimit-stat
+      endpoints:
+        - lb_endpoints:
+          - endpoint:
+              address:
+                socket_address:
+                  address: 127.0.0.1
+                  port_value: 8902
+
+  - "@type": type.googleapis.com/envoy.config.cluster.v3.Cluster
+    name: local-ratelimit-upstream
+    connect_timeout: 3s
+    type: STRICT_DNS
+    dns_lookup_family: V4_ONLY
+    lb_policy: ROUND_ROBIN
+    load_assignment:
+      cluster_name: local-ratelimit-upstream
+      endpoints:
+        - lb_endpoints:
+          - endpoint:
+              address:
+                socket_address:
+                  address: envoy-playground-envoy-local-ratelimit-upstream
+                  port_value: 80
+          load_balancing_weight: 1

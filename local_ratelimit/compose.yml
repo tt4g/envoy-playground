@@ -1,0 +1,55 @@
+x-envoy-playground-common-ulimits: &envoy-playground-common-ulimits
+  nproc: 65535
+  nofile:
+    soft: 65535
+    hard: 65535
+  memlock:
+    soft: -1
+    hard: -1
+
+x-envoy-playground-common-logging: &envoy-playground-common-logging
+  driver: "json-file"
+  options:
+    max-size: "1m"
+    max-file: 3
+
+services:
+  envoy-playground-envoy-local-ratelimit:
+    image: "envoyproxy/envoy:distroless-v1.39.3"
+    command:
+      - "--config-path"
+      - "/envoy/envoy-local-ratelimit.yml"
+      - "--log-level"
+      - "debug"
+    ports:
+      - "8080:8080"
+      - "8902:8902"
+      - "8903:8903"
+    volumes:
+      - type: "bind"
+        source: ".container/envoy/data/envoy"
+        target: "/envoy"
+        read_only: true
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-local-ratelimit-upstream:
+    image: "nginx:1.30.5-alpine3.24-slim"
+    volumes:
+      - type: "bind"
+        source: ".container/upstream/data/nginx/nginx.conf"
+        target: "/etc/nginx/nginx.conf"
+        read_only: true
+      - type: "bind"
+        source: ".container/upstream/data/nginx/default.conf"
+        target: "/etc/nginx/conf.d/default.conf"
+        read_only: true
+      - type: "bind"
+        source: ".container/upstream/data/html/index.html"
+        target: "/usr/share/nginx/html/index.html"
+        read_only: true
+    ulimits:
+      <<: *envoy-playground-common-ulimits
+    logging:
+      <<: *envoy-playground-common-logging

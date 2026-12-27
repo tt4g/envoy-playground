@@ -1,0 +1,241 @@
+x-envoy-playground-common-logging: &envoy-playground-common-logging
+  driver: "json-file"
+  options:
+    max-size: "1m"
+    max-file: 3
+
+services:
+  envoy-playground-envoy-consul-server:
+    image: "hashicorp/consul:2.1.1-ubi"
+    command:
+      - "agent"
+      - "-config-file=/consul/config/dc.hcl"
+      - "-config-dir=/consul/config"
+    ports:
+      - "8500:8500"
+    volumes:
+      - type: "bind"
+        source: ".container/envoy-consul-server/data/config"
+        target: "/consul/config"
+        read_only: true
+    networks:
+      envoy-playground-envoy-consul-network:
+        ipv4_address: "10.5.0.2"
+    logging:
+      <<: *envoy-playground-common-logging
+
+  envoy-playground-envoy-consul-upstream-web:
+    image: "nicholasjackson/fake-service:v0.26.2"
+    ports:
+      - "9091:9091"
+    depends_on:
+      - "envoy-playground-envoy-consul-server"
+    environment:
+      - "LISTEN_ADDR=0.0.0.0:9091"
+      - "UPSTREAM_URIS=http://localhost:9092"
+      - "MESSAGE=Hello World"
+      - "NAME=envoy-consul-upstream-web"
+      - "SERVER_TYPE=http"
+    networks:
+      envoy-playground-envoy-consul-network:
+        ipv4_address: "10.5.0.3"
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-consul-upstream-web-proxy:
+    build:
+      context: ".container/consul-envoy/image"
+    init: true
+    restart: "always"
+    command:
+      - "consul"
+      - "connect"
+      - "envoy"
+      - "-sidecar-for"
+      - "envoy-consul-upstream-web"
+    pre_start:
+      - command:
+        - consul
+        - services
+        - register
+        - /consul/config/envoy-consul-upstream-web.hcl
+    pre_stop:
+      - command:
+        - consul
+        - services
+        - deregister
+        - /consul/config/envoy-consul-upstream-web.hcl
+    environment:
+      - "CONSUL_HTTP_ADDR=envoy-playground-envoy-consul-server:8500"
+      - "CONSUL_GRPC_ADDR=envoy-playground-envoy-consul-server:8502"
+    volumes:
+      - type: "bind"
+        source: ".container/consul-envoy/data/config"
+        target: "/consul/config"
+        read_only: true
+    network_mode: "service:envoy-playground-envoy-consul-upstream-web"
+    logging:
+      <<: *envoy-playground-common-logging
+
+  envoy-playground-envoy-consul-upstream-api-v1:
+    image: "nicholasjackson/fake-service:v0.26.2"
+    depends_on:
+      - "envoy-playground-envoy-consul-server"
+    environment:
+      - "LISTEN_ADDR=0.0.0.0:9092"
+      - "MESSAGE=Hello World"
+      - "NAME=envoy-consul-upstream-api-v1"
+      - "SERVER_TYPE=http"
+    networks:
+      envoy-playground-envoy-consul-network:
+        ipv4_address: "10.5.0.4"
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-consul-upstream-api-v1-proxy:
+    build:
+      context: ".container/consul-envoy/image"
+    init: true
+    restart: "always"
+    command:
+      - "consul"
+      - "connect"
+      - "envoy"
+      - "-sidecar-for"
+      - "envoy-consul-upstream-api-v1"
+    pre_start:
+      - command:
+        - consul
+        - services
+        - register
+        - /consul/config/envoy-consul-upstream-api-v1.hcl
+    pre_stop:
+      - command:
+        - consul
+        - services
+        - deregister
+        - /consul/config/envoy-consul-upstream-api-v1.hcl
+    environment:
+      - "CONSUL_HTTP_ADDR=envoy-playground-envoy-consul-server:8500"
+      - "CONSUL_GRPC_ADDR=envoy-playground-envoy-consul-server:8502"
+    volumes:
+      - type: "bind"
+        source: ".container/consul-envoy/data/config"
+        target: "/consul/config"
+        read_only: true
+    network_mode: "service:envoy-playground-envoy-consul-upstream-api-v1"
+    logging:
+      <<: *envoy-playground-common-logging
+
+  envoy-playground-envoy-consul-upstream-api-v2-success:
+    image: "nicholasjackson/fake-service:v0.26.2"
+    depends_on:
+      - "envoy-playground-envoy-consul-server"
+    profiles:
+      - success
+    environment:
+      - "LISTEN_ADDR=0.0.0.0:9092"
+      - "MESSAGE=Hello World"
+      - "NAME=envoy-consul-upstream-api-v2"
+      - "SERVER_TYPE=http"
+    networks:
+      envoy-playground-envoy-consul-network:
+        ipv4_address: "10.5.0.5"
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-consul-upstream-api-v2-success-proxy:
+    build:
+      context: ".container/consul-envoy/image"
+    init: true
+    restart: "always"
+    profiles:
+      - success
+    command:
+      - "consul"
+      - "connect"
+      - "envoy"
+      - "-sidecar-for"
+      - "envoy-consul-upstream-api-v2"
+    pre_start:
+      - command:
+        - consul
+        - services
+        - register
+        - /consul/config/envoy-consul-upstream-api-v2.hcl
+    pre_stop:
+      - command:
+        - consul
+        - services
+        - deregister
+        - /consul/config/envoy-consul-upstream-api-v2.hcl
+    environment:
+      - "CONSUL_HTTP_ADDR=envoy-playground-envoy-consul-server:8500"
+      - "CONSUL_GRPC_ADDR=envoy-playground-envoy-consul-server:8502"
+    volumes:
+      - type: "bind"
+        source: ".container/consul-envoy/data/config"
+        target: "/consul/config"
+        read_only: true
+    network_mode: "service:envoy-playground-envoy-consul-upstream-api-v2-success"
+    logging:
+      <<: *envoy-playground-common-logging
+
+  envoy-playground-envoy-consul-upstream-api-v2-fail:
+    image: "nicholasjackson/fake-service:v0.26.2"
+    depends_on:
+      - "envoy-playground-envoy-consul-server"
+    profiles:
+      - fail
+    environment:
+      - "LISTEN_ADDR=0.0.0.0:9092"
+      - "MESSAGE=Hello World"
+      - "NAME=envoy-consul-upstream-api-v2"
+      - "SERVER_TYPE=http"
+      - "ERROR_RATE=0.90"
+      - "ERROR_DELAY=1s"
+    networks:
+      envoy-playground-envoy-consul-network:
+        ipv4_address: "10.5.0.5"
+    logging:
+      <<: *envoy-playground-common-logging
+  envoy-playground-envoy-consul-upstream-api-v2-fail-proxy:
+    build:
+      context: ".container/consul-envoy/image"
+    init: true
+    restart: "always"
+    profiles:
+      - fail
+    command:
+      - "consul"
+      - "connect"
+      - "envoy"
+      - "-sidecar-for"
+      - "envoy-consul-upstream-api-v2"
+    pre_start:
+      - command:
+        - consul
+        - services
+        - register
+        - /consul/config/envoy-consul-upstream-api-v2.hcl
+    pre_stop:
+      - command:
+        - consul
+        - services
+        - deregister
+        - /consul/config/envoy-consul-upstream-api-v2.hcl
+    environment:
+      - "CONSUL_HTTP_ADDR=envoy-playground-envoy-consul-server:8500"
+      - "CONSUL_GRPC_ADDR=envoy-playground-envoy-consul-server:8502"
+    volumes:
+      - type: "bind"
+        source: ".container/consul-envoy/data/config"
+        target: "/consul/config"
+        read_only: true
+    network_mode: "service:envoy-playground-envoy-consul-upstream-api-v2-fail"
+    logging:
+      <<: *envoy-playground-common-logging
+
+networks:
+  envoy-playground-envoy-consul-network:
+    driver: "bridge"
+    ipam:
+      config:
+        - subnet: "10.5.0.0/16"

@@ -6,3 +6,4 @@ See working directories:
 * [authz](./authz/)
 * [cache](./cache/)
 * [local_ratelimit](./local_ratelimit/)
+* [consul](./consul/)
